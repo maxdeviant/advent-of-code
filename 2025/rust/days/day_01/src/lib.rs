@@ -9,6 +9,16 @@ struct Rotation {
     distance: usize,
 }
 
+impl Rotation {
+    #[cfg(test)]
+    pub fn new(direction: Direction, distance: usize) -> Self {
+        Self {
+            direction,
+            distance,
+        }
+    }
+}
+
 impl FromStr for Rotation {
     type Err = anyhow::Error;
 
@@ -42,29 +52,44 @@ impl FromStr for Direction {
     }
 }
 
+#[derive(Debug, PartialEq)]
 struct Dial {
     value: usize,
+    zero_clicks: usize,
 }
 
 impl Dial {
     pub fn new(start: usize) -> Self {
-        Self { value: start }
+        Self {
+            value: start,
+            zero_clicks: 0,
+        }
     }
 
     pub fn rotate(&mut self, rotation: &Rotation) {
         const MAX_VALUE: usize = 100;
 
+        let full_rotations = rotation.distance / MAX_VALUE;
         let distance = rotation.distance % MAX_VALUE;
 
-        let value = match rotation.direction {
-            Direction::Left => match self.value.checked_sub(distance) {
-                Some(value) => value,
-                None => MAX_VALUE - distance + self.value,
-            },
-            Direction::Right => self.value + distance,
-        };
+        self.zero_clicks += full_rotations;
 
-        self.value = value % MAX_VALUE;
+        match rotation.direction {
+            Direction::Left => {
+                if self.value != 0 && distance >= self.value {
+                    self.zero_clicks += 1;
+                }
+
+                self.value = (self.value + MAX_VALUE - distance) % MAX_VALUE;
+            }
+            Direction::Right => {
+                if self.value + distance >= MAX_VALUE {
+                    self.zero_clicks += 1;
+                }
+
+                self.value = (self.value + distance) % MAX_VALUE;
+            }
+        }
     }
 }
 
@@ -84,9 +109,15 @@ pub fn part_one(input: &Input) -> Result<usize> {
     Ok(password)
 }
 
-#[adventurous::part_two]
-pub fn part_two(_input: &Input) -> Result<usize> {
-    todo!()
+#[adventurous::part_two(answer = "5887")]
+pub fn part_two(input: &Input) -> Result<usize> {
+    let mut dial = Dial::new(50);
+
+    for rotation in input.traverse(Rotation::from_str)? {
+        dial.rotate(&rotation);
+    }
+
+    Ok(dial.zero_clicks)
 }
 
 #[cfg(test)]
@@ -119,14 +150,129 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "not yet solved"]
     fn test_part_two_sample_input() -> Result<()> {
         let input = indoc! {"
-
+            L68
+            L30
+            R48
+            L5
+            R60
+            L55
+            L1
+            L99
+            R14
+            L82
         "};
 
-        assert_eq!(part_two(&Input::new(input.to_string()))?, 0);
+        assert_eq!(part_two(&Input::new(input.to_string()))?, 6);
 
         Ok(())
+    }
+
+    #[test]
+    fn test_part_two_steps() {
+        use Direction::*;
+
+        let mut dial = Dial::new(50);
+
+        dial.rotate(&Rotation::new(Left, 68));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 82,
+                zero_clicks: 1,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Left, 30));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 52,
+                zero_clicks: 1,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Right, 48));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 0,
+                zero_clicks: 2,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Left, 5));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 95,
+                zero_clicks: 2,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Right, 60));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 55,
+                zero_clicks: 3,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Left, 55));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 0,
+                zero_clicks: 4,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Left, 1));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 99,
+                zero_clicks: 4,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Left, 99));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 0,
+                zero_clicks: 5,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Right, 14));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 14,
+                zero_clicks: 5,
+            }
+        );
+
+        dial.rotate(&Rotation::new(Left, 82));
+        assert_eq!(
+            dial,
+            Dial {
+                value: 32,
+                zero_clicks: 6,
+            }
+        );
+    }
+
+    #[test]
+    fn test_zero_clicks() {
+        let mut dial = Dial::new(50);
+        dial.rotate(&Rotation {
+            direction: Direction::Right,
+            distance: 1_000,
+        });
+        assert_eq!(dial.zero_clicks, 10);
     }
 }
