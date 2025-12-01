@@ -17,6 +17,7 @@ I would highly encourage solving each puzzle on your own before looking at my so
 | [2021](./2021) | [PureScript](./2021/purescript)                      |
 | [2022](./2022) | [Rust](./2022/rust)                                  |
 | [2023](./2023) | [Rust](./2023/rust)                                  |
+| [2025](./2025) | [Rust](./2025/rust)                                  |
 
 ## My Process
 
