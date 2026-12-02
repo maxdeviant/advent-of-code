@@ -1,5 +1,4 @@
-//! Boxcar: a Lisp with square brackets, grown one car at a time for
-//! Advent of Code 2026.
+//! Boxcar: A programming language for Advent of Code 2026.
 
 // `Value` contains closures whose scopes use `RefCell`, but functions hash by
 // identity only, so values are safe to use as keys.

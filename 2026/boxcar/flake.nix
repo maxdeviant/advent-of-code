@@ -1,5 +1,5 @@
 {
-  description = "Boxcar: a Lisp with square brackets for Advent of Code 2026";
+  description = "Boxcar: A programming language for Advent of Code 2026";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 

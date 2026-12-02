@@ -1,6 +1,6 @@
 # Boxcar
 
-A Lisp with square brackets, built one car at a time for Advent of Code 2026.
+A programming language for Advent of Code 2026.
 
 ```
 [train input [ints] [tally] [top 3] [product]]
