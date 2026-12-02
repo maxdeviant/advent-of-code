@@ -34,3 +34,8 @@
   [train ids [tally] [top 3] [product]]
   [expect example 186276]
   [expect puzzle 20065374]]
+
+[part 2
+  [train ids [tally] [bottom 3] [product]]
+  [expect example 193050]
+  [expect puzzle 226130328]]

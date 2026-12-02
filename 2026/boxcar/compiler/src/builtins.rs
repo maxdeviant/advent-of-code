@@ -14,6 +14,7 @@ pub fn install(env: &Scope) {
         ("ints", ints),
         ("tally", tally),
         ("top", top),
+        ("bottom", bottom),
         ("product", product),
     ];
     for &(name, f) in builtins {
@@ -96,27 +97,47 @@ fn tally(_: &Interp, args: &[Value]) -> Result<Value> {
 /// `[top n x]`: on a tally, the `n` most common values; on a list, the `n`
 /// largest values. Errors rather than guessing when a tie straddles the cutoff.
 fn top(_: &Interp, args: &[Value]) -> Result<Value> {
-    arity("top", args, 2)?;
+    rank("top", args, Ordering::Greater)
+}
+
+/// `[bottom n x]`: on a tally, the `n` least common values; on a list, the `n`
+/// smallest values. Errors rather than guessing when a tie straddles the cutoff.
+fn bottom(_: &Interp, args: &[Value]) -> Result<Value> {
+    rank("bottom", args, Ordering::Less)
+}
+
+/// Shared by `top` and `bottom`: the first `n` values when ranked so that
+/// values comparing as `first` come first.
+fn rank(name: &str, args: &[Value], first: Ordering) -> Result<Value> {
+    arity(name, args, 2)?;
     let n = match &args[0] {
         Value::Int(n) if *n >= 0 => *n as usize,
-        Value::Int(n) => return Err(Error::new(format!("`top` count must be >= 0, got {n}"))),
-        other => return Err(type_error("top", "an int count", other)),
+        Value::Int(n) => return Err(Error::new(format!("`{name}` count must be >= 0, got {n}"))),
+        other => return Err(type_error(name, "an int count", other)),
+    };
+    // Flips an ascending ordering so that `first` sorts to the front.
+    let directed = |ordering: Ordering| {
+        if first == Ordering::Greater {
+            ordering.reverse()
+        } else {
+            ordering
+        }
     };
     match &args[1] {
         Value::Tally(counts) => {
             if n > counts.len() {
                 return Err(Error::new(format!(
-                    "`top {n}`: the tally only has {} distinct value(s)",
+                    "`{name} {n}`: the tally only has {} distinct value(s)",
                     counts.len()
                 )));
             }
             let mut entries: Vec<_> = counts.iter().collect();
             sort_by(&mut entries, |a, b| {
-                Ok(b.1.cmp(a.1).then(a.0.compare(b.0)?))
+                Ok(directed(a.1.cmp(b.1)).then(a.0.compare(b.0)?))
             })?;
             if n > 0 && n < entries.len() && entries[n - 1].1 == entries[n].1 {
                 return Err(Error::new(format!(
-                    "`top {n}` is ambiguous: {} and {} both appear {} time(s)",
+                    "`{name} {n}` is ambiguous: {} and {} both appear {} time(s)",
                     entries[n - 1].0.repr(),
                     entries[n].0.repr(),
                     entries[n].1
@@ -132,11 +153,11 @@ fn top(_: &Interp, args: &[Value]) -> Result<Value> {
         }
         Value::List(items) => {
             let mut items = items.to_vec();
-            sort_by(&mut items, |a, b| b.compare(a))?;
+            sort_by(&mut items, |a, b| Ok(directed(a.compare(b)?)))?;
             items.truncate(n);
             Ok(Value::list(items))
         }
-        other => Err(type_error("top", "a tally or list", other)),
+        other => Err(type_error(name, "a tally or list", other)),
     }
 }
 

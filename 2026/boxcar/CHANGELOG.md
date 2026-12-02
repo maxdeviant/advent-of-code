@@ -12,4 +12,6 @@ and `expect`, plus `boxcar run` and `boxcar test`.
 - `tally`: count occurrences in a list.
 - `top`: the `n` most common values in a tally, or the `n` largest in a list.
   Errors if a tie straddles the cutoff.
+- `bottom`: the mirror of `top`: the `n` least common values in a tally, or
+  the `n` smallest in a list.
 - `product`: multiply a list of ints (errors on overflow).
