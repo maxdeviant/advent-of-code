@@ -1,0 +1,22 @@
+; Day 2: Fulminating Farmland
+
+[manifest example "obbvb"]
+[manifest rainbow "roygbv"]
+[manifest reverse "vbgyor"]
+[manifest bouncy "vvvvvv"]
+
+[manifest puzzle [include "input.txt"]]
+
+[define colors "roygbv"]
+[define program [train input [trim] [chars]]]
+
+[part 1
+  ; `pos` counts waypoints from the start (a red one, so `pos` mod 6 is its
+  ; color); the next waypoint of color `c` is 1 to 6 waypoints ahead.
+  [train program
+    [fold [fn [pos c] [+ pos 1 [mod [- [index-of colors c] pos 1] 6]]] 0]]
+  [expect example 16]
+  [expect rainbow 11]
+  [expect reverse 30]
+  [expect bouncy 35]
+  [expect puzzle 3790]]

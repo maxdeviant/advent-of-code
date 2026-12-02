@@ -16,6 +16,13 @@ pub fn install(env: &Scope) {
         ("top", top),
         ("bottom", bottom),
         ("product", product),
+        ("trim", trim),
+        ("chars", chars),
+        ("index-of", index_of),
+        ("fold", fold),
+        ("+", add),
+        ("-", sub),
+        ("mod", modulo),
     ];
     for &(name, f) in builtins {
         env.set(name, Value::Builtin(Builtin { name, f }));
@@ -177,6 +184,110 @@ fn product(_: &Interp, args: &[Value]) -> Result<Value> {
             .ok_or_else(|| Error::new("`product` overflowed"))?;
     }
     Ok(Value::Int(acc))
+}
+
+/// `[trim s]`: the str without leading or trailing whitespace.
+fn trim(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("trim", args, 1)?;
+    let Value::Str(s) = &args[0] else {
+        return Err(type_error("trim", "a str", &args[0]));
+    };
+    Ok(Value::Str(s.trim().into()))
+}
+
+/// `[chars s]`: each character of a str, as a list of one-character strs.
+fn chars(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("chars", args, 1)?;
+    let Value::Str(s) = &args[0] else {
+        return Err(type_error("chars", "a str", &args[0]));
+    };
+    Ok(Value::list(
+        s.chars().map(|c| Value::Str(c.to_string().into())).collect(),
+    ))
+}
+
+/// `[index-of haystack needle]`: where `needle` first appears, counting from
+/// 0: a substring's char position in a str, or an element's in a list.
+/// Errors if it isn't there.
+fn index_of(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("index-of", args, 2)?;
+    let index = match (&args[0], &args[1]) {
+        (Value::Str(haystack), Value::Str(needle)) => haystack
+            .find(&**needle)
+            .map(|byte| haystack[..byte].chars().count()),
+        (Value::Str(_), other) => return Err(type_error("index-of", "a str needle", other)),
+        (Value::List(items), needle) => items.iter().position(|item| item == needle),
+        (other, _) => return Err(type_error("index-of", "a str or list", other)),
+    };
+    let index = index.ok_or_else(|| {
+        Error::new(format!(
+            "`index-of`: {} is not in {}",
+            args[1].repr(),
+            args[0].repr()
+        ))
+    })?;
+    Ok(Value::Int(index as i64))
+}
+
+/// `[fold f init list]`: starting from `init`, calls `[f acc item]` for each
+/// item in turn, feeding each result in as the next `acc`.
+fn fold(interp: &Interp, args: &[Value]) -> Result<Value> {
+    arity("fold", args, 3)?;
+    let Value::List(items) = &args[2] else {
+        return Err(type_error("fold", "a list", &args[2]));
+    };
+    items.iter().try_fold(args[1].clone(), |acc, item| {
+        interp.call(&args[0], &[acc, item.clone()])
+    })
+}
+
+fn int_arg(name: &str, value: &Value) -> Result<i64> {
+    match value {
+        Value::Int(n) => Ok(*n),
+        other => Err(type_error(name, "an int", other)),
+    }
+}
+
+/// `[+ a b ...]`: the sum of its ints.
+fn add(_: &Interp, args: &[Value]) -> Result<Value> {
+    let mut acc: i64 = 0;
+    for arg in args {
+        acc = acc
+            .checked_add(int_arg("+", arg)?)
+            .ok_or_else(|| Error::new("`+` overflowed"))?;
+    }
+    Ok(Value::Int(acc))
+}
+
+/// `[- a b ...]`: `a` minus the rest; `[- a]` is `a` negated.
+fn sub(_: &Interp, args: &[Value]) -> Result<Value> {
+    let overflow = || Error::new("`-` overflowed");
+    let Some((first, rest)) = args.split_first() else {
+        return Err(Error::new("`-` takes at least 1 argument, got 0"));
+    };
+    let first = int_arg("-", first)?;
+    if rest.is_empty() {
+        return first.checked_neg().map(Value::Int).ok_or_else(overflow);
+    }
+    let mut acc = first;
+    for arg in rest {
+        acc = acc.checked_sub(int_arg("-", arg)?).ok_or_else(overflow)?;
+    }
+    Ok(Value::Int(acc))
+}
+
+/// `[mod a n]`: `a` modulo `n`, always between 0 and `n` - 1 (for positive
+/// `n`), even when `a` is negative.
+fn modulo(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("mod", args, 2)?;
+    let a = int_arg("mod", &args[0])?;
+    let n = int_arg("mod", &args[1])?;
+    if n == 0 {
+        return Err(Error::new("`mod` by zero"));
+    }
+    a.checked_rem_euclid(n)
+        .map(Value::Int)
+        .ok_or_else(|| Error::new("`mod` overflowed"))
 }
 
 /// A sort whose comparator can fail (e.g. comparing an int with a str).
