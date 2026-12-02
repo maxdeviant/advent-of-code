@@ -1,6 +1,4 @@
 ; Day 1: Dusty Shed
-;
-; Find the three most common IDs and multiply them together.
 
 [manifest example "
   57
