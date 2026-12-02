@@ -34,13 +34,14 @@
       apps = forAllSystems (pkgs: {
         default = {
           type = "app";
-          program = pkgs.lib.getExe self.packages.${pkgs.system}.default;
+          meta.description = "Run a Boxcar program";
+          program = pkgs.lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.default;
         };
       });
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
-          inputsFrom = [ self.packages.${pkgs.system}.default ];
+          inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.default ];
           packages = [
             # The language changes daily, so in the dev shell `boxcar` runs the
             # working copy of the compiler (rebuilding it if needed) rather than
@@ -50,6 +51,7 @@
                 --manifest-path "$BOXCAR_ROOT/compiler/Cargo.toml" -- "$@"
             '')
             pkgs.clippy
+            pkgs.just
             pkgs.rustfmt
             pkgs.rust-analyzer
           ];

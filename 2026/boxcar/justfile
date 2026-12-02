@@ -1,0 +1,21 @@
+# List the available recipes.
+default:
+    @just --list
+
+# Package the compiler source into dist/boxcar-v<version>.tar.gz.
+package:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Only what's needed to build it standalone: tests/ is left out because it
+    # reads ../days (and so would also ship puzzle answers).
+    # `cargo pkgid` ends in `#boxcar@0.1.0`; keep what follows the last `@`/`#`.
+    pkgid="$(cargo pkgid --manifest-path compiler/Cargo.toml)"
+    name="boxcar-v${pkgid##*[#@]}"
+    staging="$(mktemp -d)"
+    trap 'rm -rf "$staging"' EXIT
+    mkdir -p "$staging/$name" dist
+    cp -R compiler/Cargo.toml compiler/Cargo.lock compiler/src "$staging/$name/"
+    find "$staging" -name .DS_Store -delete
+    # COPYFILE_DISABLE stops macOS tar from adding ._ metadata files.
+    COPYFILE_DISABLE=1 tar -czf "dist/$name.tar.gz" -C "$staging" "$name"
+    echo "wrote dist/$name.tar.gz"
