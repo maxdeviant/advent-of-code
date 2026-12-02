@@ -1,0 +1,7 @@
+[package]
+name = "boxcar"
+version = "0.1.0"
+edition = "2024"
+description = "A Lisp with square brackets, built one car at a time for Advent of Code 2026"
+
+[dependencies]
