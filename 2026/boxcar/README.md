@@ -17,6 +17,7 @@ The interpreter lives in [`compiler/`](compiler); solutions live in `days/`.
 
 ```sh
 nix develop          # from this directory: puts `boxcar` (and cargo, clippy, …) on PATH
+                     # (or let direnv do it: `direnv allow` once, then just `cd` in)
 
 boxcar test days/day_01/solution.box   # check every [expect ...]
 boxcar run  days/day_01/solution.box   # answer using the `puzzle` manifest
