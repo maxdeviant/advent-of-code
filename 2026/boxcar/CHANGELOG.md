@@ -26,3 +26,4 @@ and `expect`, plus `boxcar run` and `boxcar test`.
   the result through as `acc`.
 - `+`, `-`: sum, and difference (`[- a]` negates). Error on overflow.
 - `mod`: `[mod a n]`, never negative for positive `n`.
+- `sort-by`: `[sort-by f list]` sorts by `[f item]`, smallest first (stable).

@@ -4,19 +4,35 @@
 [manifest rainbow "roygbv"]
 [manifest reverse "vbgyor"]
 [manifest bouncy "vvvvvv"]
+[manifest shuffled "rybryb"]
+[manifest violets "vrvbvg"]
+[manifest groovy "groovyyoyo"]
+[manifest rainbows "roygbvroygbvroygbv"]
 
 [manifest puzzle [include "input.txt"]]
 
 [define colors "roygbv"]
 [define program [train input [trim] [chars]]]
 
+; `pos` counts waypoints from the start (a red one, so `pos` mod 6 is its
+; color); the next waypoint of color `c` is 1 to 6 waypoints ahead.
+[define step [fn [pos c] [+ pos 1 [mod [- [index-of colors c] pos 1] 6]]]]
+
 [part 1
-  ; `pos` counts waypoints from the start (a red one, so `pos` mod 6 is its
-  ; color); the next waypoint of color `c` is 1 to 6 waypoints ahead.
-  [train program
-    [fold [fn [pos c] [+ pos 1 [mod [- [index-of colors c] pos 1] 6]]] 0]]
+  [train program [fold step 0]]
   [expect example 16]
   [expect rainbow 11]
   [expect reverse 30]
   [expect bouncy 35]
   [expect puzzle 3790]]
+
+[part 2
+  ; From color `p` the furthest move is to `p` again (6), then to the color
+  ; one behind it (5), and so on. So the robot uses up every red, steps back
+  ; to violet and uses those up, and so on backwards round the colors.
+  [train program [sort-by [fn [c] [index-of "rvbgyo" c]]] [fold step 0]]
+  [expect shuffled 32]
+  [expect violets 33]
+  [expect groovy 55]
+  [expect rainbows 103]
+  [expect puzzle 6409]]

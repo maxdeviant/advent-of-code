@@ -23,6 +23,7 @@ pub fn install(env: &Scope) {
         ("+", add),
         ("-", sub),
         ("mod", modulo),
+        ("sort-by", sort_by_key),
     ];
     for &(name, f) in builtins {
         env.set(name, Value::Builtin(Builtin { name, f }));
@@ -288,6 +289,21 @@ fn modulo(_: &Interp, args: &[Value]) -> Result<Value> {
     a.checked_rem_euclid(n)
         .map(Value::Int)
         .ok_or_else(|| Error::new("`mod` overflowed"))
+}
+
+/// `[sort-by f list]`: the list sorted by `[f item]`, smallest first. Items
+/// with equal keys keep their order.
+fn sort_by_key(interp: &Interp, args: &[Value]) -> Result<Value> {
+    arity("sort-by", args, 2)?;
+    let Value::List(items) = &args[1] else {
+        return Err(type_error("sort-by", "a list", &args[1]));
+    };
+    let mut keyed = items
+        .iter()
+        .map(|item| Ok((interp.call(&args[0], std::slice::from_ref(item))?, item.clone())))
+        .collect::<Result<Vec<_>>>()?;
+    sort_by(&mut keyed, |a, b| a.0.compare(&b.0))?;
+    Ok(Value::list(keyed.into_iter().map(|(_, item)| item).collect()))
 }
 
 /// A sort whose comparator can fail (e.g. comparing an int with a str).
