@@ -32,4 +32,5 @@
 
 [part 1
   [train ids [tally] [top 3] [product]]
-  [expect example 186276]]
+  [expect example 186276]
+  [expect puzzle 20065374]]
