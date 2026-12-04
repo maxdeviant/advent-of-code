@@ -22,6 +22,7 @@ pub fn install(env: &Scope) {
         ("fold", fold),
         ("+", add),
         ("-", sub),
+        ("/", div),
         ("mod", modulo),
         ("sort-by", sort_by_key),
         ("lines", lines),
@@ -309,6 +310,20 @@ fn sub(_: &Interp, args: &[Value]) -> Result<Value> {
         acc = acc.checked_sub(int_arg("-", arg)?).ok_or_else(overflow)?;
     }
     Ok(Value::Int(acc))
+}
+
+/// `[/ a n]`: `a` divided by `n`, rounded so that it agrees with `mod`:
+/// `a` = `[/ a n]` × `n` + `[mod a n]`.
+fn div(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("/", args, 2)?;
+    let a = int_arg("/", &args[0])?;
+    let n = int_arg("/", &args[1])?;
+    if n == 0 {
+        return Err(Error::new("`/` by zero"));
+    }
+    a.checked_div_euclid(n)
+        .map(Value::Int)
+        .ok_or_else(|| Error::new("`/` overflowed"))
 }
 
 /// `[mod a n]`: `a` modulo `n`, always between 0 and `n` - 1 (for positive

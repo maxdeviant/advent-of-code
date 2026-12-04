@@ -72,7 +72,65 @@
   #####
 "]
 
+[manifest diamond "
+  ..#..
+  .....
+  #...#
+  .....
+  ..#..
+"]
+[manifest tilted "
+  .#...
+  ....#
+  .....
+  #....
+  ...#.
+"]
+[manifest leaning "
+  ....#..
+  .......
+  #......
+  .......
+  ......#
+  .......
+  ..#....
+"]
+[manifest grid "
+  #..#..#
+  .......
+  .......
+  #..#..#
+  .......
+  .......
+  #..#..#
+"]
+[manifest woven "
+  ..#....
+  ....#..
+  .#....#
+  ...#...
+  #....#.
+  ..#....
+  ....#..
+"]
+[manifest forest "
+  #######
+  #######
+  #######
+  #######
+  #######
+  #######
+  #######
+"]
+
 [manifest puzzle [include "input.txt"]]
+
+; Every tree, as `{row col}`, top to bottom and left to right.
+[define trees
+  [train input [lines] [enumerate]
+    [map [fn [{row line}]
+      [train [indices-of line "#"] [map [fn [col] {row col}]]]]]
+    [concat]]]
 
 ; Every pair of trees that share a row, as `{row left right}`.
 ;
@@ -103,3 +161,36 @@
   [expect lattice 5]
   [expect full 30]
   [expect puzzle 309]]
+
+; Every pair of trees, as `{from to}` with `from` earlier in `trees` than
+; `to`. Each one could be an edge of a square.
+[define edges [pairs trees]]
+
+; `edge` moved `dr` rows down and `dc` columns right.
+[define shift
+  [fn [dr dc {{r1 c1} {r2 c2}}]
+    {{[+ r1 dr] [+ c1 dc]} {[+ r2 dr] [+ c2 dc]}}]]
+
+; The edge that would be opposite this one in a square: the edge moved by its
+; own length, a quarter turn clockwise from the way it points.
+;
+; For a span (pointing right), that's straight down, as in part 1.
+[define opposite
+  [fn [{{r1 c1} {r2 c2}}]
+    [shift [- c2 c1] [- r1 r2] {{r1 c1} {r2 c2}}]]]
+
+[part 2
+  ; An edge is a side of a square exactly when its opposite is an edge too.
+  ;
+  ; That finds each square twice: the two edges of each pair of parallel
+  ; sides point the same way, and the square is clockwise of just one of them.
+  [train edges [map opposite] [intersect edges] [count] [fn [n] [/ n 2]]]
+  [expect corners 1]
+  [expect diamond 1]
+  [expect tilted 1]
+  [expect leaning 1]
+  [expect grid 6]
+  [expect woven 6]
+  [expect crowded 5]
+  [expect forest 196]
+  [expect puzzle 1321]]

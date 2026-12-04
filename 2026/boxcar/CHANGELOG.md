@@ -42,3 +42,5 @@ and `expect`, plus `boxcar run` and `boxcar test`.
 - `concat`: a list of lists joined into one list.
 - `intersect`: `[intersect a b]` keeps the items of `b` that are also in `a`.
 - `count`: how many items are in a list.
+- `/`: `[/ a n]`, rounded so that it agrees with `mod`. Errors on division by
+  zero.
