@@ -16,8 +16,14 @@ pub struct Builtin {
     pub f: BuiltinFn,
 }
 
+/// A `fn` parameter: a name, or `{a b}` to take apart a list.
+pub enum Param {
+    Name(Rc<str>),
+    List(Vec<Param>),
+}
+
 pub struct Lambda {
-    pub params: Vec<Rc<str>>,
+    pub params: Vec<Param>,
     pub body: Vec<Expr>,
     pub env: Rc<Scope>,
 }

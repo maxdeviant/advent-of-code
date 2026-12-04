@@ -2,7 +2,7 @@
 //! see CHANGELOG.md.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::error::{Error, Result};
@@ -24,6 +24,14 @@ pub fn install(env: &Scope) {
         ("-", sub),
         ("mod", modulo),
         ("sort-by", sort_by_key),
+        ("lines", lines),
+        ("enumerate", enumerate),
+        ("indices-of", indices_of),
+        ("pairs", pairs),
+        ("map", map),
+        ("concat", concat),
+        ("intersect", intersect),
+        ("count", count),
     ];
     for &(name, f) in builtins {
         env.set(name, Value::Builtin(Builtin { name, f }));
@@ -230,6 +238,32 @@ fn index_of(_: &Interp, args: &[Value]) -> Result<Value> {
     Ok(Value::Int(index as i64))
 }
 
+/// `[indices-of haystack needle]`: everywhere `needle` appears, counting from
+/// 0, like `index-of`. Empty if it isn't there.
+fn indices_of(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("indices-of", args, 2)?;
+    let indices: Vec<usize> = match (&args[0], &args[1]) {
+        (Value::Str(_), Value::Str(needle)) if needle.is_empty() => {
+            return Err(Error::new("`indices-of`: the needle is empty"));
+        }
+        (Value::Str(haystack), Value::Str(needle)) => haystack
+            .match_indices(&**needle)
+            .map(|(byte, _)| haystack[..byte].chars().count())
+            .collect(),
+        (Value::Str(_), other) => return Err(type_error("indices-of", "a str needle", other)),
+        (Value::List(items), needle) => items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| *item == needle)
+            .map(|(i, _)| i)
+            .collect(),
+        (other, _) => return Err(type_error("indices-of", "a str or list", other)),
+    };
+    Ok(Value::list(
+        indices.into_iter().map(|i| Value::Int(i as i64)).collect(),
+    ))
+}
+
 /// `[fold f init list]`: starting from `init`, calls `[f acc item]` for each
 /// item in turn, feeding each result in as the next `acc`.
 fn fold(interp: &Interp, args: &[Value]) -> Result<Value> {
@@ -316,4 +350,87 @@ fn sort_by<T>(items: &mut [T], mut cmp: impl FnMut(&T, &T) -> Result<Ordering>) 
         })
     });
     error.map_or(Ok(()), Err)
+}
+
+fn list_arg<'a>(name: &str, value: &'a Value) -> Result<&'a Rc<Vec<Value>>> {
+    match value {
+        Value::List(items) => Ok(items),
+        other => Err(type_error(name, "a list", other)),
+    }
+}
+
+/// `[lines s]`: a str split into its lines, without their line endings.
+fn lines(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("lines", args, 1)?;
+    let Value::Str(s) = &args[0] else {
+        return Err(type_error("lines", "a str", &args[0]));
+    };
+    Ok(Value::list(
+        s.lines().map(|line| Value::Str(line.into())).collect(),
+    ))
+}
+
+/// `[enumerate list]`: each item paired with its index, as `{i item}`,
+/// counting from 0.
+fn enumerate(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("enumerate", args, 1)?;
+    let items = list_arg("enumerate", &args[0])?;
+    Ok(Value::list(
+        items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| Value::list(vec![Value::Int(i as i64), item.clone()]))
+            .collect(),
+    ))
+}
+
+/// `[pairs list]`: every `{a b}` where `a` comes before `b` in the list.
+fn pairs(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("pairs", args, 1)?;
+    let items = list_arg("pairs", &args[0])?;
+    let mut out = Vec::new();
+    for (i, a) in items.iter().enumerate() {
+        for b in &items[i + 1..] {
+            out.push(Value::list(vec![a.clone(), b.clone()]));
+        }
+    }
+    Ok(Value::list(out))
+}
+
+/// `[map f list]`: `[f item]` for each item.
+fn map(interp: &Interp, args: &[Value]) -> Result<Value> {
+    arity("map", args, 2)?;
+    let items = list_arg("map", &args[1])?;
+    Ok(Value::list(
+        items
+            .iter()
+            .map(|item| interp.call(&args[0], std::slice::from_ref(item)))
+            .collect::<Result<_>>()?,
+    ))
+}
+
+/// `[concat lists]`: a list of lists joined end to end into one list.
+fn concat(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("concat", args, 1)?;
+    let mut out = Vec::new();
+    for list in list_arg("concat", &args[0])?.iter() {
+        out.extend(list_arg("concat", list)?.iter().cloned());
+    }
+    Ok(Value::list(out))
+}
+
+/// `[intersect a b]`: the items of `b` that also appear in `a`, in `b`'s order.
+fn intersect(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("intersect", args, 2)?;
+    let a: HashSet<&Value> = list_arg("intersect", &args[0])?.iter().collect();
+    let b = list_arg("intersect", &args[1])?;
+    Ok(Value::list(
+        b.iter().filter(|item| a.contains(item)).cloned().collect(),
+    ))
+}
+
+/// `[count list]`: how many items are in a list.
+fn count(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("count", args, 1)?;
+    Ok(Value::Int(list_arg("count", &args[0])?.len() as i64))
 }

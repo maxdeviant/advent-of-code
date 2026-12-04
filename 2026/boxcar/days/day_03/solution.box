@@ -1,0 +1,105 @@
+; Day 3: Foggy Forest
+
+[manifest corners "
+  #...#
+  .....
+  .....
+  .....
+  #...#
+"]
+[manifest offset "
+  .#..#
+  .....
+  .....
+  .#..#
+  .....
+"]
+[manifest tiny "
+  .....
+  .....
+  .##..
+  .##..
+  .....
+"]
+[manifest crowded "
+  #.###
+  .##.#
+  ##.##
+  .#.#.
+  .##.#
+"]
+[manifest nested "
+  #..#
+  .##.
+  .##.
+  #..#
+"]
+[manifest shared "
+  #...#
+  .....
+  ..#.#
+  .....
+  #.#.#
+"]
+[manifest overlapping "
+  #...#..
+  .......
+  ..#...#
+  .......
+  #...#..
+  .......
+  ..#...#
+"]
+[manifest scattered "
+  .##..
+  .##.#
+  .....
+  #.##.
+  ..##.
+"]
+[manifest lattice "
+  #.#.#
+  .....
+  #.#.#
+  .....
+  #.#.#
+"]
+[manifest full "
+  #####
+  #####
+  #####
+  #####
+  #####
+"]
+
+[manifest puzzle [include "input.txt"]]
+
+; Every pair of trees that share a row, as `{row left right}`.
+;
+; Each one could be the top edge of a square.
+[define spans
+  [train input [lines] [enumerate]
+    [map [fn [{row line}]
+      [train [indices-of line "#"] [pairs]
+        [map [fn [{left right}] {row left right}]]]]]
+    [concat]]]
+
+[part 1
+  ; A span is the top edge of a square exactly when the span directly below
+  ; it, as far down as the span is wide, is also in `spans`: that one is the
+  ; bottom edge.
+  [train spans
+    [map [fn [{row left right}] {[+ row [- right left]] left right}]]
+    [intersect spans]
+    [count]]
+  [expect corners 1]
+  [expect offset 1]
+  [expect tiny 1]
+  [expect crowded 1]
+  [expect nested 2]
+  [expect shared 2]
+  [expect overlapping 2]
+  [expect scattered 2]
+  [expect lattice 5]
+  [expect full 30]
+  [expect puzzle 309]]

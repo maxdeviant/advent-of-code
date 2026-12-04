@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use crate::error::{Error, Result};
 use crate::reader::{Expr, ExprKind, Span};
-use crate::value::{Lambda, Value};
+use crate::value::{Lambda, Param, Value};
 
 /// Names that are handled by the evaluator rather than looked up.
 const SPECIAL_FORMS: &[&str] = &[
@@ -108,13 +108,7 @@ impl Interp {
                 "expected a parameter list like [x y]",
             ));
         };
-        let params = params
-            .iter()
-            .map(|param| match &param.kind {
-                ExprKind::Sym(name) => Ok(name.clone()),
-                _ => Err(Error::at(param.span, "parameters must be names")),
-            })
-            .collect::<Result<_>>()?;
+        let params = params.iter().map(param).collect::<Result<_>>()?;
         if body.is_empty() {
             return Err(Error::at(span, "`fn` needs a body"));
         }
@@ -199,7 +193,7 @@ impl Interp {
                 }
                 let scope = Scope::child(&lambda.env);
                 for (param, arg) in lambda.params.iter().zip(args) {
-                    scope.set(param.clone(), arg.clone());
+                    bind(&scope, param, arg)?;
                 }
                 let mut result = None;
                 for expr in &lambda.body {
@@ -210,4 +204,35 @@ impl Interp {
             other => Err(Error::new(format!("{} is not callable", other.type_name()))),
         }
     }
+}
+
+/// A parameter: a name, or `{a b}` to take apart a list.
+fn param(expr: &Expr) -> Result<Param> {
+    match &expr.kind {
+        ExprKind::Sym(name) => Ok(Param::Name(name.clone())),
+        ExprKind::List(items) => Ok(Param::List(items.iter().map(param).collect::<Result<_>>()?)),
+        _ => Err(Error::at(
+            expr.span,
+            "parameters must be names or lists of them, like x or {x y}",
+        )),
+    }
+}
+
+fn bind(scope: &Scope, param: &Param, arg: &Value) -> Result<()> {
+    match (param, arg) {
+        (Param::Name(name), _) => scope.set(name.clone(), arg.clone()),
+        (Param::List(params), Value::List(items)) if params.len() == items.len() => {
+            for (param, item) in params.iter().zip(items.iter()) {
+                bind(scope, param, item)?;
+            }
+        }
+        (Param::List(params), _) => {
+            return Err(Error::new(format!(
+                "fn expected a list of {} item(s), got {}",
+                params.len(),
+                arg.repr()
+            )));
+        }
+    }
+    Ok(())
 }

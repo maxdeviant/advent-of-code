@@ -69,7 +69,8 @@ nix profile install .
 - **`[train cargo car...]`**: threads the cargo through each car as its _last_
   argument. `[top 3]` in a train means `[top 3 cargo]`; a bare name or a
   `[fn ...]` car is called with the cargo alone.
-- **`[fn [x y] body...]`**: a lambda.
+- **`[fn [x y] body...]`**: a lambda. A parameter written as a list, like
+  `{x y}`, takes apart a list argument.
 - **`[include "path"]`**: a file's contents, relative to the `.box` file.
 
 ## Types

@@ -27,3 +27,18 @@ and `expect`, plus `boxcar run` and `boxcar test`.
 - `+`, `-`: sum, and difference (`[- a]` negates). Error on overflow.
 - `mod`: `[mod a n]`, never negative for positive `n`.
 - `sort-by`: `[sort-by f list]` sorts by `[f item]`, smallest first (stable).
+
+## Car 3: Foggy Forest
+
+- `fn` parameters can take apart a list: `[fn [{row line}] ...]` binds `row`
+  and `line` to the two items of its argument (and nest: `{a {b c}}`). Errors
+  if the lengths differ.
+- `lines`: a str split into its lines.
+- `enumerate`: each item of a list paired with its index, as `{i item}`.
+- `indices-of`: like `index-of`, but every position, as a list (empty if
+  there are none).
+- `pairs`: every `{a b}` where `a` comes before `b` in a list.
+- `map`: `[map f list]` calls `[f item]` on each item.
+- `concat`: a list of lists joined into one list.
+- `intersect`: `[intersect a b]` keeps the items of `b` that are also in `a`.
+- `count`: how many items are in a list.
