@@ -1,16 +1,5 @@
 ; Day 2: Fulminating Farmland
 
-[manifest example "obbvb"]
-[manifest rainbow "roygbv"]
-[manifest reverse "vbgyor"]
-[manifest bouncy "vvvvvv"]
-[manifest shuffled "rybryb"]
-[manifest violets "vrvbvg"]
-[manifest groovy "groovyyoyo"]
-[manifest rainbows "roygbvroygbvroygbv"]
-
-[manifest puzzle [include "input.txt"]]
-
 [define colors "roygbv"]
 [define program [train input [trim] [chars]]]
 
@@ -33,12 +22,7 @@
   [fn [pos c] [+ pos [distance [color-at pos] [index-of colors c]]]]]
 
 [part 1
-  [train program [fold step 0]]
-  [expect example 16]
-  [expect rainbow 11]
-  [expect reverse 30]
-  [expect bouncy 35]
-  [expect puzzle 3790]]
+  [train program [fold step 0]]]
 
 [part 2
   ; How far the robot moves for each instruction, from each color it can be on:
@@ -60,9 +44,16 @@
   ; of the violets, then all of the blues, and so on.
   ;
   ; The rearranged program is just the original sorted into the order "rvbgyo".
-  [train program [sort-by [fn [c] [index-of "rvbgyo" c]]] [fold step 0]]
-  [expect shuffled 32]
-  [expect violets 33]
-  [expect groovy 55]
-  [expect rainbows 103]
-  [expect puzzle 6409]]
+  [train program [sort-by [fn [c] [index-of "rvbgyo" c]]] [fold step 0]]]
+
+[tests
+  [example puzzle [include "input.txt"] [part 1 3790] [part 2 6409]]
+
+  [example example "obbvb" [part 1 16]]
+  [example rainbow "roygbv" [part 1 11]]
+  [example reverse "vbgyor" [part 1 30]]
+  [example bouncy "vvvvvv" [part 1 35]]
+  [example shuffled "rybryb" [part 2 32]]
+  [example violets "vrvbvg" [part 2 33]]
+  [example groovy "groovyyoyo" [part 2 55]]
+  [example rainbows "roygbvroygbvroygbv" [part 2 103]]]

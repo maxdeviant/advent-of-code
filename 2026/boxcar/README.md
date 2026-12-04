@@ -19,9 +19,9 @@ The interpreter lives in [`compiler/`](compiler); solutions live in `days/`.
 nix develop          # from this directory: puts `boxcar` (and cargo, clippy, …) on PATH
                      # (or let direnv do it: `direnv allow` once, then just `cd` in)
 
-boxcar test days/day_01/solution.box   # check every [expect ...]
-boxcar run  days/day_01/solution.box   # answer using the `puzzle` manifest
-boxcar run  days/day_01/solution.box --manifest example
+boxcar test days/day_01/solution.box   # check every example in [tests ...]
+boxcar run  days/day_01/solution.box   # answer using input.txt next to the program
+boxcar run  days/day_01/solution.box --input other.txt
 cargo test --manifest-path compiler/Cargo.toml   # check every day at once
 ```
 
@@ -48,21 +48,27 @@ nix profile install .
 ## Top-level cars
 
 ```
-[manifest example "
-  ...indented text...
-"]                                        ; inline input, dedented
-[manifest puzzle [include "input.txt"]]   ; input from a file next to the program
-
 [define ids [train input [ints]]]         ; shared by every part
 
 [part 1
-  [train ids [tally] [top 3] [product]]
-  [expect example 186276]]
+  [train ids [tally] [top 3] [product]]]
+
+[tests                                    ; last in the file
+  [example puzzle [include "input.txt"] [part 1 20065374]]
+  [example small "
+    57
+    55
+    43
+  " [part 1 134805]]]                       ; inline input, dedented
 ```
 
-- `input` is the text of the manifest being run: `puzzle` for `boxcar run`,
-  and whichever manifest each `expect` names for `boxcar test`.
-- Manifests are loaded lazily, so `test` works before `input.txt` exists.
+- `input` is the text being solved: `input.txt` (or `--input`) for
+  `boxcar run`, and each example's input for `boxcar test`.
+- `[tests ...]` keeps the checks apart from the solution, like Rust's
+  `#[cfg(test)] mod tests`. It comes last and holds only `example`s:
+  `[example name input [part n expected]...]`. By convention, the `puzzle`
+  example comes first.
+- Example inputs are loaded lazily, so `test` works before `input.txt` exists.
 
 ## Special forms
 

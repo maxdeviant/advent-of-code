@@ -9,7 +9,7 @@ use crate::value::{Lambda, Param, Value};
 
 /// Names that are handled by the evaluator rather than looked up.
 const SPECIAL_FORMS: &[&str] = &[
-    "fn", "train", "include", "define", "manifest", "part", "expect",
+    "fn", "train", "include", "define", "part", "tests", "example",
 ];
 
 pub struct Scope {
@@ -75,16 +75,16 @@ impl Interp {
             Some("fn") => return self.eval_fn(span, args, env),
             Some("train") => return self.eval_train(span, args, env),
             Some("include") => return self.eval_include(span, args, env),
-            Some(name @ ("define" | "manifest" | "part")) => {
+            Some(name @ ("define" | "part" | "tests")) => {
                 return Err(Error::at(
                     span,
                     format!("`{name}` is only allowed at the top level"),
                 ));
             }
-            Some("expect") => {
+            Some("example") => {
                 return Err(Error::at(
                     span,
-                    "`expect` is only allowed directly inside a `part`",
+                    "`example` is only allowed directly inside `tests`",
                 ));
             }
             _ => {}

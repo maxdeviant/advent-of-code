@@ -44,3 +44,14 @@ and `expect`, plus `boxcar run` and `boxcar test`.
 - `count`: how many items are in a list.
 - `/`: `[/ a n]`, rounded so that it agrees with `mod`. Errors on division by
   zero.
+
+## Shunting: Tests
+
+Not a car: the checks moved out of the solution, into a `[tests ...]` section
+at the end of the file (like Rust's `#[cfg(test)] mod tests`).
+
+- `[tests [example name input [part n expected]...]]` replaces `manifest` and
+  `expect`. Each example's input is written once, next to its answer for every
+  part it checks.
+- `boxcar run` reads `input.txt` next to the program; `--input <file>`
+  replaces `--manifest <name>`.

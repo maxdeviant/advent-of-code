@@ -1,4 +1,4 @@
-//! Runs every `[expect ...]` in every `days/*/solution.box`.
+//! Checks every example in every `days/*/solution.box`.
 
 use std::path::Path;
 
@@ -17,21 +17,22 @@ fn every_day_meets_its_expectations() {
         let src = std::fs::read_to_string(&path).unwrap();
         let program =
             Program::load(&src, dir.clone()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        for part in &program.parts {
-            for expect in &part.expects {
-                let env = program
-                    .env_for(&expect.manifest)
-                    .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        for example in &program.examples {
+            let env = program
+                .example_input(example)
+                .and_then(|input| program.env_for(input))
+                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            for expect in &example.expects {
                 let (expected, actual) = program
-                    .check(part, expect, &env)
+                    .check(expect, &env)
                     .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
                 assert_eq!(
                     actual,
                     expected,
                     "{} part {} against `{}`",
                     path.display(),
-                    part.name,
-                    expect.manifest
+                    expect.part,
+                    example.name
                 );
                 checked += 1;
             }
