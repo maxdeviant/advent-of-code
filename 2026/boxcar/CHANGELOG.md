@@ -55,3 +55,10 @@ at the end of the file (like Rust's `#[cfg(test)] mod tests`).
   part it checks.
 - `boxcar run` reads `input.txt` next to the program; `--input <file>`
   replaces `--manifest <name>`.
+
+## Car 4: Perilous Pier
+
+- `bool`: a new type, `true` or `false`.
+- `=`: `[= a b]`, whether `a` and `b` are the same value.
+- `find`: `[find f list]`, the first item for which `[f item]` is true. It
+  stops there, without calling `f` on the rest. Errors if there isn't one.

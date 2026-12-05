@@ -81,4 +81,4 @@ nix profile install .
 
 ## Types
 
-`int`, `str`, `list`, `tally` (value → count), `fn`.
+`int`, `bool`, `str`, `list`, `tally` (value → count), `fn`.

@@ -31,6 +31,7 @@ pub struct Lambda {
 #[derive(Clone)]
 pub enum Value {
     Int(i64),
+    Bool(bool),
     Str(Rc<str>),
     List(Rc<Vec<Value>>),
     /// Value -> number of times it was seen.
@@ -47,6 +48,7 @@ impl Value {
     pub fn type_name(&self) -> &'static str {
         match self {
             Value::Int(_) => "int",
+            Value::Bool(_) => "bool",
             Value::Str(_) => "str",
             Value::List(_) => "list",
             Value::Tally(_) => "tally",
@@ -79,6 +81,7 @@ impl Value {
     pub fn repr(&self) -> String {
         match self {
             Value::Int(n) => n.to_string(),
+            Value::Bool(b) => b.to_string(),
             Value::Str(s) => format!("{s:?}"),
             Value::List(items) => {
                 let items: Vec<_> = items.iter().map(Value::repr).collect();
@@ -123,6 +126,7 @@ impl PartialEq for Value {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
             (Value::Int(a), Value::Int(b)) => a == b,
+            (Value::Bool(a), Value::Bool(b)) => a == b,
             (Value::Str(a), Value::Str(b)) => a == b,
             (Value::List(a), Value::List(b)) => a == b,
             (Value::Tally(a), Value::Tally(b)) => a == b,
@@ -140,6 +144,7 @@ impl Hash for Value {
         std::mem::discriminant(self).hash(state);
         match self {
             Value::Int(n) => n.hash(state),
+            Value::Bool(b) => b.hash(state),
             Value::Str(s) => s.hash(state),
             Value::List(items) => items.hash(state),
             Value::Tally(counts) => counts.len().hash(state),

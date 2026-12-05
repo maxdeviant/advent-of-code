@@ -2,40 +2,39 @@
 
 [define colors [chars "roygbv"]]
 
-; How far apart each two legible colors in `barcode` that differ are.
+; Whether `p` instructions on repeat can print `barcode` (a list of colors).
 ;
-; Signed, since it doesn't matter which one comes first.
-[define clashes
-  [fn [barcode]
-    [train colors [pairs]
-      [map [fn [{a b}]
-        [train [indices-of barcode a]
-          [map [fn [i] [train [indices-of barcode b] [map [fn [j] [- j i]]]]]]
-          [concat]]]]
-      [concat]]]]
+; Position `i` is printed by instruction `[mod i p]`, so each color needs its
+; own set of instructions: no two colors' sets can overlap.
+[define fits
+  [fn [barcode p]
+    [train colors
+      [map [fn [c] [train [indices-of barcode c] [map [fn [i] [mod i p]]]]]]
+      [pairs]
+      [map [fn [{a b}] [intersect a b]]]
+      [concat]
+      [count]
+      [= 0]]]]
 
 ; The fewest instructions that print `barcode`.
 ;
-; Printing `p` instructions on repeat works unless it has to put two different
-; colors a multiple of `p` apart: that is, unless `p` divides a clash.
-;
-; `p` = the length always works, since every clash is shorter than that.
+; As many instructions as the barcode is long always fits, so there is always
+; one to find.
 [define instructions
   [fn [barcode]
-    ; For each `p` from 1 up to the length, how many clashes it divides.
-    [train barcode [chars] [enumerate]
-      [map [fn [{i _}]
-        [train [clashes barcode]
-          [map [fn [d] [mod d [+ i 1]]]]
-          [fn [remainders] [count [indices-of remainders 0]]]]]]
-      ; The first `p` that divides none.
-      [fn [hits] [+ [index-of hits 0] 1]]]]]
+    [train barcode [enumerate]
+      [find [fn [{i _}] [fits barcode [+ i 1]]]]
+      [fn [{i _}] [+ i 1]]]]]
 
 [part 1
-  [train input [lines] [map instructions] [fold + 0]]]
+  [train input [lines] [map chars] [map instructions] [fold + 0]]]
+
+[part 2
+  ; The whole document is one barcode, without the newlines.
+  [train input [lines] [map chars] [concat] [instructions]]]
 
 [tests
-  [example puzzle [include "input.txt"] [part 1 8027]]
+  [example puzzle [include "input.txt"] [part 1 8027] [part 2 1696]]
 
   [example example "
     rgbrgbrgbr
@@ -51,4 +50,21 @@
   [example sparse "o??v???y" [part 1 5]]
   [example middle "??bg?v??" [part 1 4]]
   [example single "??b?????" [part 1 1]]
-  [example illegible "???" [part 1 1]]]
+  [example illegible "???" [part 1 1]]
+
+  [example document "
+    rro??
+    ?g
+    ?g???
+    ??r?????
+    ??g?
+    ??
+    yy?v?o
+    ???v
+    b?g??
+    ?y??v?or
+    ????r?o
+    ??
+    ?????
+    ?r??v?r
+  " [part 2 16]]]

@@ -33,6 +33,8 @@ pub fn install(env: &Scope) {
         ("concat", concat),
         ("intersect", intersect),
         ("count", count),
+        ("=", equals),
+        ("find", find),
     ];
     for &(name, f) in builtins {
         env.set(name, Value::Builtin(Builtin { name, f }));
@@ -448,4 +450,24 @@ fn intersect(_: &Interp, args: &[Value]) -> Result<Value> {
 fn count(_: &Interp, args: &[Value]) -> Result<Value> {
     arity("count", args, 1)?;
     Ok(Value::Int(list_arg("count", &args[0])?.len() as i64))
+}
+
+/// `[= a b]`: whether `a` and `b` are the same value.
+fn equals(_: &Interp, args: &[Value]) -> Result<Value> {
+    arity("=", args, 2)?;
+    Ok(Value::Bool(args[0] == args[1]))
+}
+
+/// `[find f list]`: the first item for which `[f item]` is true, without
+/// calling `f` on the items after it. Errors if there isn't one.
+fn find(interp: &Interp, args: &[Value]) -> Result<Value> {
+    arity("find", args, 2)?;
+    for item in list_arg("find", &args[1])?.iter() {
+        match interp.call(&args[0], std::slice::from_ref(item))? {
+            Value::Bool(true) => return Ok(item.clone()),
+            Value::Bool(false) => {}
+            other => return Err(type_error("find", "a fn that returns a bool", &other)),
+        }
+    }
+    Err(Error::new("`find`: no item matches"))
 }
